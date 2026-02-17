@@ -79,11 +79,25 @@ class TestsController
         $this->_json($questions);
     }
 
-    public function SubmitTestAnswers($test_id, $answers)
+    private function _SaveAnswers($user_id, $chosenAnswers)
+    {
+        foreach ($chosenAnswers as $answer) {
+            $questionId = $answer['questionId'];
+            $chosenAnswerId = $answer['answerId'];
+            $this->database->Execute
+            (
+                "INSERT INTO user_answers (user_id, test_question_id, chosen_answer_id) VALUES (?, ?, ?)",
+                [$user_id, $questionId, $chosenAnswerId]
+            );
+        }
+    }
+
+    public function SubmitTestAnswers($user_id, $answers)
     {
         // Массив для хранения результатов
         $results = [];
-
+        // Сохраняем ответы пользователя в БД
+        $this->_SaveAnswers($user_id, $answers);
         // Пройдемся по всем ответам, которые прислал пользователь
         foreach ($answers as $answer) {
             $questionId = $answer['questionId'];
@@ -164,4 +178,115 @@ class TestsController
         $this->_json(['message' => "Тест с ID: $id удален."]);
     }
 
+    // NEW METHOD: Get Test Results for a Specific User
+    public function getUserTestResults($userId)
+    {
+        // This query joins user_answers with tests, questions_tests, questions_answers, and users
+        // It groups by test and user to count total questions and correct answers for each test taken by the user.
+        $query = "
+            SELECT
+                t.id AS testId,
+                t.title AS testTitle,
+                u.id AS userId,
+                u.name AS userName,
+                -- Subquery to count total questions for THIS test (t.id)
+                (SELECT COUNT(*) FROM questions_tests qt_sub WHERE qt_sub.test_id = t.id) AS totalQuestions,
+                -- Count correct answers: Check if the user's chosen answer (ua.chosen_answer_id)
+                -- matches the correct answer ID found via the LEFT JOIN to questions_answers (correct_qa.answer_id)
+                SUM(CASE WHEN ua.chosen_answer_id = correct_qa.answer_id THEN 1 ELSE 0 END) AS correctAnswers
+            FROM
+                user_answers ua
+            JOIN
+                questions q ON ua.test_question_id = q.id
+            JOIN
+                questions_tests qt ON q.id = qt.question_id -- Link user_answer's question to a test (needed for joining to tests)
+            JOIN
+                tests t ON qt.test_id = t.id -- Get test info for the test associated with the user's answer
+            JOIN
+                users u ON ua.user_id = u.id -- Get user info
+            LEFT JOIN -- Find the correct answer ID for the question associated with the user's answer
+                questions_answers correct_qa ON q.id = correct_qa.question_id AND correct_qa.is_correct = TRUE
+            WHERE
+                ua.user_id = ? -- Filter by the specific user
+            GROUP BY
+                t.id, t.title, u.id, u.name -- Group results per test per user
+            ORDER BY
+                t.created_at DESC, u.name ASC; -- Order for readability
+        ";
+
+        $results = $this->database->Execute($query, [$userId])->fetchAll(PDO::FETCH_ASSOC);
+
+        // Corrected loop: Access lowercase keys returned by PDO, cast, and optionally rename
+        $processedResults = [];
+        foreach ($results as $row) {
+            $processedRow = [
+                // Access lowercase keys returned by PDO and cast
+                'testId' => $row['testid'],
+                'testTitle' => $row['testtitle'],
+                'userId' => $row['userid'],
+                'userName' => $row['username'],
+                'totalQuestions' => (int) $row['totalquestions'], // Use lowercase key here
+                'correctAnswers' => (int) $row['correctanswers']  // Use lowercase key here
+            ];
+            $processedResults[] = $processedRow;
+        }
+        
+        $this->_json($processedResults); // Encode the processed results
+    }
+
+    // NEW METHOD: Get All Test Results for All Users
+    public function getAllTestResults()
+    {
+        // Similar query to the user-specific one, but without the WHERE clause
+        // It groups by test and user to count results for every user on every test they took.
+        $query = "
+            SELECT
+    t.id AS testId,
+    t.title AS testTitle,
+    u.id AS userId,
+    u.name AS userName,
+    -- CORRECTED: Use a subquery to count total questions linked to this test (t.id)
+    (SELECT COUNT(*) FROM questions_tests qt_sub WHERE qt_sub.test_id = t.id) AS totalQuestions,
+    -- This part was already correct: Count answers where the user's chosen answer (ua.chosen_answer_id)
+    -- matches the correct answer found via the LEFT JOIN (correct_qa.answer_id)
+    SUM(CASE WHEN ua.chosen_answer_id = correct_qa.answer_id THEN 1 ELSE 0 END) AS correctAnswers
+FROM
+    user_answers ua
+JOIN
+    questions q ON ua.test_question_id = q.id
+JOIN
+    questions_tests qt ON q.id = qt.question_id -- Link user answer's question back to a test (necessary for joining to the 'tests' table)
+JOIN
+    tests t ON qt.test_id = t.id -- Get test info for the test associated with the user's answer
+JOIN
+    users u ON ua.user_id = u.id -- Get user info
+LEFT JOIN -- Find the correct answer ID for the question associated with the user's answer
+    questions_answers correct_qa ON q.id = correct_qa.question_id AND correct_qa.is_correct = TRUE
+-- Add WHERE clause here if filtering by a specific user (for getUserTestResults)
+-- WHERE ua.user_id = ?
+GROUP BY
+    t.id, t.title, u.id, u.name -- Group results per test per user
+ORDER BY
+    t.created_at DESC, u.name ASC; -- Order for readability
+        ";
+
+        $results = $this->database->Execute($query)->fetchAll(PDO::FETCH_ASSOC);
+
+        // Corrected loop: Access lowercase keys returned by PDO, cast, and optionally rename
+        $processedResults = [];
+        foreach ($results as $row) {
+            $processedRow = [
+                // Access lowercase keys returned by PDO and cast
+                'testId' => $row['testid'],
+                'testTitle' => $row['testtitle'],
+                'userId' => $row['userid'],
+                'userName' => $row['username'],
+                'totalQuestions' => (int) $row['totalquestions'], // Use lowercase key here
+                'correctAnswers' => (int) $row['correctanswers']  // Use lowercase key here
+            ];
+            $processedResults[] = $processedRow;
+        }
+
+        $this->_json($processedResults); // Encode the processed results
+    }
 }

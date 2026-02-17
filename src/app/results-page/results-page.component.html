@@ -1,0 +1,49 @@
+<app-header></app-header>
+
+<div class="results-container p-m-4">
+    <p-card>
+        <ng-template pTemplate="title">
+            Результаты тестов
+        </ng-template>
+
+        <ng-template pTemplate="content">
+            <div *ngIf="loading" class="p-text-center">
+                <p-progressSpinner></p-progressSpinner>
+                <p>Загрузка результатов..</p>
+            </div>
+
+            <div *ngIf="!loading && error" class="p-alert p-alert-danger">
+                {{ error }}
+            </div>
+
+            <div *ngIf="!loading && !error && testResults.length > 0">
+                <p-table [value]="testResults" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[5,10,20]">
+                    <ng-template pTemplate="header">
+                        <tr>
+                            <th *ngIf="user?.user_type && user!.user_type > 1">Пользователь</th>
+                            <th>Название теста</th>
+                            <th>Результат</th>
+                        </tr>
+                    </ng-template>
+                    <ng-template pTemplate="body" let-result>
+                        <tr>
+                            <td *ngIf="user?.user_type && user!.user_type > 1">{{ result.userName }}</td>
+                            <td>{{ result.testTitle }}</td>
+                            <td>{{ result.score }}</td>
+                        </tr>
+                    </ng-template>
+                    <ng-template pTemplate="emptymessage">
+                        <tr>
+                            <td [attr.colspan]="user?.user_type && user!.user_type > 1 ? 3 : 2" class="p-text-center">
+                                Не найдены результаты.</td>
+                        </tr>
+                    </ng-template>
+                </p-table>
+            </div>
+
+            <div *ngIf="!loading && !error && testResults.length === 0">
+                <p>Не найдены доступные результаты тестов.</p>
+            </div>
+        </ng-template>
+    </p-card>
+</div>

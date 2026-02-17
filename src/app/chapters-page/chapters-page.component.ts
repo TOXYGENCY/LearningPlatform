@@ -214,14 +214,14 @@ export class ChaptersPageComponent implements OnInit {
         answerId: this.selectedAnswers[questionId]?.id, // id выбранного ответа
       };
     });
-
+    let currentUser = JSON.parse(sessionStorage.getItem("CurrentUser")!);
     // Отправляем запрос на сервер для проверки ответов
-    this.apiTestsService.SubmitTestAnswers(test_id, userAnswers).subscribe(
+    this.apiTestsService.SubmitTestAnswers(currentUser.id, test_id, userAnswers).subscribe(
       (response: any) => {
         // Ответ от сервера с результатами проверки
         console.log(test_id);
 
-        this.CheckAndHighlightAnswers(response, test_id);
+        // this.CheckAndHighlightAnswers(response, test_id);
         this.LockTest(test_id);
       },
       (error: any) => {

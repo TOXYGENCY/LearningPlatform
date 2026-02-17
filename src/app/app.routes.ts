@@ -6,12 +6,14 @@ import { EditorPageComponent } from './editor-page/editor-page.component';
 import { BlockEditorComponent } from './block-editor/block-editor.component';
 import { ParagraphEditorComponent } from './paragraph-editor/paragraph-editor.component';
 import { TestsEditorComponent } from './tests-editor/tests-editor.component';
+import { ResultsPageComponent } from './results-page/results-page.component';
 
 export const routes: Routes = [
     { path: '', component: RegistrationPageComponent },
     { path: 'home', component: RegistrationPageComponent },
     { path: 'login', component: RegistrationPageComponent },
     { path: 'register', component: RegistrationPageComponent },
+    { path: 'results', component: ResultsPageComponent },
     {
         path: 'editor',
         component: EditorPageComponent,

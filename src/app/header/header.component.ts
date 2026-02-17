@@ -31,6 +31,7 @@ export class HeaderComponent implements OnInit {
       )
     }
     this.items.push(
+      { label: "Результаты тестов", routerLink: "/results" },
       { label: "Выход", routerLink: "/login" }
     );
   }

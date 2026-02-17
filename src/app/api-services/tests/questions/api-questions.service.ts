@@ -8,6 +8,11 @@ import { Answer } from '../../../domain-models/Answer';
 @Injectable({ providedIn: 'root' })
 export class ApiQuestionsService {
   constructor(private http: HttpClient) { }
+
+  public GetAnswersByQuestionId(question_id: string): Observable<Answer[]> {
+    return this.http.get<Answer[]>(`${apiUrl}/questions/${question_id}/answers`);
+  }
+
   /*
   public AddQuestion(question: Question): Observable<any> {
     return this.http.post(`${apiUrl}/questions`, question);
@@ -30,7 +35,4 @@ export class ApiQuestionsService {
     return this.http.post(`${apiUrl}/questions-answers`, { questionId, answerId, isCorrect });
   } */
 
-  public GetAnswersByQuestionId(question_id: string): Observable<Answer[]> {
-    return this.http.get<Answer[]>(`${apiUrl}/questions/${question_id}/answers`);
-  }
 }
