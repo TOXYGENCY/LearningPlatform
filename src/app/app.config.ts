@@ -12,12 +12,11 @@ export const appConfig: ApplicationConfig = {
 export const test_apiUrl: string = 'https://localhost:7150/api/v1';
 export const apiUrl: string = 'http://localhost/api';
 
-export const extraShortTitleEn: string = 'LISPP';
-export const shortTitleEn: string = 'Python Practice';
-export const fullProjectTitleEn: string = 'Learning Information System Python Practice';
+export const extraShortTitleEn: string = 'LP';
+export const shortTitleEn: string = 'Learning Platform';
+export const fullProjectTitleEn: string = 'Learning Platform';
 
-export const extraShortTitleRu: string = 'ОИСПП';
-export const shortTitleRu: string = 'Практика Python';
-export const shortTitleRu2: string = 'Информационная Система';
-export const fullTitleRu: string = 'Обучающая Информационная Система по Python';
-export const fullProjectTitleRu: string = 'Обучающая Информационная Система Практики по Python для 8-9 классов';
+export const extraShortTitleRu: string = 'ПО';
+export const shortTitleRu: string = 'Платформа для обучения';
+export const fullTitleRu: string = 'Платформа для обучения';
+export const fullProjectTitleRu: string = 'Платформа для обучения';

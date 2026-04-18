@@ -28,7 +28,7 @@ import { SelectButtonModule } from 'primeng/selectbutton';
   styleUrl: './registration-page.component.scss',
 })
 
-export class RegistrationPageComponent {
+export class RegistrationPageComponent implements OnInit {
   constructor(private apiUsersService: ApiUsersService, private router: Router) { }
 
   showErrorHint: boolean = false;
@@ -55,6 +55,10 @@ export class RegistrationPageComponent {
     Validators.required,
     Validators.email
   ]);
+
+  ngOnInit(): void {
+    sessionStorage.clear();
+  }
 
   UpdateUserTypes() {
     if (!this.isAuth) {

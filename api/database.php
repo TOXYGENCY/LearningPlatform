@@ -6,7 +6,7 @@ require_once 'headers.php';
 class Database
 {
     private $host = 'localhost'; // Хост базы данных
-    private $db_name = 'lispp'; // Имя базы данных
+    private $db_name = 'LearningPlatform'; // Имя базы данных
     private $username = 'postgres'; // Имя пользователя
     private $password = '1234'; // Пароль
     private $password_alt = ''; // Альтернативный пароль
