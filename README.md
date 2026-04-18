@@ -1,27 +1,175 @@
-# LearningPlatform
+# Платформа для обучения (Learning Platform)
 
-This project was generated with [Angular CLI](https://github.com/angular/angular-cli) version 17.3.11.
+Веб-приложение для работы с учебными материалами: главы, блоки тем, параграфы с текстом и тесты с вопросами и ответами. Есть регистрация и вход, просмотр контента, редактор для преподавателей и страница результатов тестов.
 
-## Development server
+**Стек:** Angular 17 (PrimeNG), REST API на PHP (PDO), база данных PostgreSQL.
 
-Run `ng serve` for a dev server. Navigate to `http://localhost:4200/`. The application will automatically reload if you change any of the source files.
+---
 
-## Code scaffolding
+## Функциональность
 
-Run `ng generate component component-name` to generate a new component. You can also use `ng generate directive|pipe|service|class|guard|interface|enum|module`.
+- **Пользователи:** регистрация, авторизация, типы пользователей (студент, преподаватель, администратор), привязка к организации по коду.
+- **Контент:** иерархия «глава → блок → параграф»; материалы можно создавать и править через раздел редактора.
+- **Тесты:** вопросы и варианты ответов, отправка ответов, просмотр результатов (в том числе по пользователю).
+- **Интерфейс:** маршруты для входа/регистрации, списка глав, редактора (глава, блок, параграф, тест) и страницы результатов.
 
-## Build
+---
 
-Run `ng build` to build the project. The build artifacts will be stored in the `dist/` directory.
+## Архитектура
 
-## Running unit tests
+| Слой | Технология | Роль |
+|------|------------|------|
+| Клиент | Angular (`src/app/`) | SPA, маршрутизация, формы, HTTP-клиент к API |
+| API | PHP (`api/index.php` + контроллеры в `api/controllers/`) | Маршрутизация запросов, JSON, доступ к БД |
+| Данные | PostgreSQL | Схема и начальные данные — `db-create.sql`; расширенное демо — `db-create-demo-seeding.sql` |
 
-Run `ng test` to execute the unit tests via [Karma](https://karma-runner.github.io).
+Точка входа API — один фронт-контроллер, который по пути и HTTP-методу вызывает нужный контроллер. Подключение к БД настраивается в `api/database.php`.
 
-## Running end-to-end tests
+Базовый URL API для фронтенда задаётся в `src/app/app.config.ts` (по умолчанию `http://127.0.0.1:8080/api`).
 
-Run `ng e2e` to execute the end-to-end tests via a platform of your choice. To use this command, you need to first add a package that implements end-to-end testing capabilities.
+---
 
-## Further help
+## API (эндпоинты)
 
-To get more help on the Angular CLI use `ng help` or go check out the [Angular CLI Overview and Command Reference](https://angular.io/cli) page.
+Префикс пути: **`/api/...`** относительно корня сервера PHP (вместе с хостом это совпадает с `apiUrl` во фронтенде).
+
+### Пользователи — `users`
+
+| Метод | Путь | Назначение |
+|--------|------|------------|
+| GET | `/api/users` | Список пользователей |
+| GET | `/api/users/{id}` | Пользователь по id |
+| GET | `/api/users/email/{email}` | Пользователь по email |
+| GET | `/api/users/{id}/test-results` | Результаты тестов пользователя |
+| POST | `/api/users/auth` | Вход (тело: JSON с учётными данными) |
+| POST | `/api/users/register` | Регистрация |
+| PUT | `/api/users/{id}` | Обновление пользователя |
+| DELETE | `/api/users/{id}` | Удаление пользователя |
+
+### Главы — `chapters`
+
+| Метод | Путь | Назначение |
+|--------|------|------------|
+| GET | `/api/chapters` | Все главы |
+| GET | `/api/chapters/{id}` | Глава по id |
+| GET | `/api/chapters/{id}/blocks` | Блоки главы |
+| POST | `/api/chapters` | Создать (`{"title": "..."}`) |
+| PUT | `/api/chapters/{id}` | Обновить заголовок |
+| DELETE | `/api/chapters/{id}` | Удалить |
+
+### Блоки — `blocks`
+
+| Метод | Путь | Назначение |
+|--------|------|------------|
+| GET | `/api/blocks` | Все блоки |
+| GET | `/api/blocks/{id}` | Блок по id |
+| GET | `/api/blocks/{id}/paragraphs` | Параграфы блока |
+| GET | `/api/blocks/{id}/tests` | Тесты блока |
+| GET | `/api/blocks/{id}/chapter` | Глава для блока |
+| POST | `/api/blocks` | Создать (`Block`, `chapter_id`) |
+| PUT | `/api/blocks/{id}` | Обновить |
+| DELETE | `/api/blocks/{id}` | Удалить |
+
+### Параграфы — `paragraphs`
+
+| Метод | Путь | Назначение |
+|--------|------|------------|
+| GET | `/api/paragraphs` | Все параграфы |
+| GET | `/api/paragraphs/{id}` | Параграф по id |
+| GET | `/api/paragraphs/title/{title}` | По заголовку |
+| GET | `/api/paragraphs/{id}/block` | Связанный блок |
+| POST | `/api/paragraphs` | Создать (`Paragraph`, `block_id`) |
+| PUT | `/api/paragraphs/{id}` | Обновить |
+| DELETE | `/api/paragraphs/{id}` | Удалить |
+
+### Тесты — `tests`
+
+| Метод | Путь | Назначение |
+|--------|------|------------|
+| GET | `/api/tests` | Все тесты |
+| GET | `/api/tests/{id}` | Тест по id |
+| GET | `/api/tests/{id}/questions` | Вопросы теста |
+| GET | `/api/tests/{id}/blocks` | Блоки теста |
+| GET | `/api/tests/results` | Все сохранённые результаты |
+| POST | `/api/tests` | Создать тест |
+| POST | `/api/tests/{test_id}/submit/{user_id}` | Отправить ответы |
+| PUT | `/api/tests/{id}` | Обновить |
+| DELETE | `/api/tests/{id}` | Удалить |
+
+### Вопросы — `questions`
+
+| Метод | Путь | Назначение |
+|--------|------|------------|
+| GET | `/api/questions` | Все вопросы |
+| GET | `/api/questions/{id}` | Вопрос по id |
+| GET | `/api/questions/{id}/answers` | Ответы вопроса |
+| POST | `/api/questions` | Создать (`{"text": "..."}`) |
+| PUT | `/api/questions/{id}` | Обновить |
+| DELETE | `/api/questions/{id}` | Удалить |
+
+### Ответы — `answers`
+
+| Метод | Путь | Назначение |
+|--------|------|------------|
+| GET | `/api/answers` | Все ответы |
+| GET | `/api/answers/{id}` | Ответ по id |
+| GET | `/api/answers/{id}/iscorrect` | Признак корректности (по логике контроллера) |
+| POST | `/api/answers` | Создать (`{"text": "..."}`) |
+| PUT | `/api/answers/{id}` | Обновить |
+| DELETE | `/api/answers/{id}` | Удалить |
+
+Ответы API — JSON; для запросов с телом используйте заголовок `Content-Type: application/json` там, где это уместно.
+
+---
+
+## Быстрый запуск локально
+
+### 1. PostgreSQL
+
+1. Установите PostgreSQL и создайте базу по скрипту из корня проекта (из `psql` можно выполнить `\i` с путём к `db-create.sql`).
+2. При необходимости догрузите демо-данные: `db-create-demo-seeding.sql`.
+
+### 2. Настройка PHP API
+
+1. Откройте `api/database.php` и при необходимости измените хост, имя БД (`LearningPlatform`), пользователя и пароль под вашу установку PostgreSQL.
+2. Поднимите PHP так, чтобы корень веб-сервера указывал на папку `api`, а запросы шли на **порт 8080** (или измените `apiUrl` в `src/app/app.config.ts` на ваш URL).
+
+Встроенный сервер PHP (из **корня репозитория**, чтобы пути совпадали с `http://127.0.0.1:8080/api/...`):
+
+```bash
+php -S 127.0.0.1:8080 router.php
+```
+
+Файл `router.php` подключает `api/index.php` для каждого запроса. В продакшене обычно настраивают Apache/nginx с тем же префиксом `/api`.
+
+Убедитесь, что расширение `pdo_pgsql` в PHP включено.
+
+### 3. Фронтенд (Angular)
+
+```bash
+npm install
+npm start
+```
+
+Либо: `npx ng serve --host 127.0.0.1 --port 4200`
+
+Приложение откроется по адресу **http://127.0.0.1:4200** (или http://localhost:4200). Запросы к API должны уходить на тот же хост/порт, что указан в `apiUrl`.
+
+### 4. Проверка
+
+- В браузере: страница входа/регистрации по умолчанию.
+- API: например `GET http://127.0.0.1:8080/api/chapters` — должен вернуться JSON (при корректной БД и маршрутизации).
+
+---
+
+## Сборка продакшена (фронтенд)
+
+```bash
+npm run build
+```
+
+Артефакты появятся в `dist/LearningPlatform/`.
+
+---
+
+*Проект создан с помощью Angular CLI 17.*
