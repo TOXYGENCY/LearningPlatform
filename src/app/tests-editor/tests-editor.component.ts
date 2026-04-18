@@ -202,7 +202,8 @@ export class TestsEditorComponent implements OnInit {
           this.questions.forEach((question) => {
             this.apiQuestionsService.GetAnswersByQuestionId(question.id!, { includeCorrect: true }).subscribe(
               (answers: any) => {
-                question.answers = answers.map((a: any) => ({
+                const rows = Array.isArray(answers) ? answers : [];
+                question.answers = rows.map((a: any) => ({
                   ...a,
                   isCorrect: !!a.is_correct,
                 }));

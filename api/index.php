@@ -29,12 +29,16 @@ $answers_controller = new AnswersController($database);
 // $questions_answers_controller = new QuestionsAnswersController($database);
 
 
-// Получаем текущий URL
+// Получаем текущий URL (без query string — иначе сегменты вида answers?include_correct=1 ломают маршрутизацию)
 $requestUri = $_SERVER['REQUEST_URI'];
+$path = parse_url($requestUri, PHP_URL_PATH);
+if ($path === null || $path === '') {
+  $path = '/';
+}
 $requestMethod = $_SERVER['REQUEST_METHOD'];
 
 // Убираем начальный / и разбиваем URL на части
-$requestUri = trim($requestUri, '/');
+$requestUri = trim($path, '/');
 $uriParts = explode('/', $requestUri);
 
 function _json($content)
