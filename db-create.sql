@@ -38,12 +38,15 @@ CREATE TABLE users (
   updated_at TIMESTAMP NOT NULL DEFAULT NOW()
 );
 
--- Связь пользователей и организаций
+-- Связь пользователей и организаций
 CREATE TABLE users_organizations (
   id UUID PRIMARY KEY NOT NULL DEFAULT gen_random_uuid(),
-  user_id UUID NOT NULL REFERENCES users(id),
-  organization_id UUID NOT NULL REFERENCES organizations(id),
-  created_at TIMESTAMP NOT NULL DEFAULT NOW()
+  user_id UUID NOT NULL,
+  organization_id UUID NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+  CONSTRAINT fk_users_organizations_user FOREIGN KEY (user_id) REFERENCES users(id),
+  CONSTRAINT fk_users_organizations_organization FOREIGN KEY (organization_id) REFERENCES organizations(id),
+  CONSTRAINT uq_users_organizations_user_org UNIQUE (user_id, organization_id)
 );
 
 -- Главы блоков
@@ -63,9 +66,12 @@ CREATE TABLE blocks (
 -- Связь блоков и глав 
 CREATE TABLE chapter_blocks (
   id UUID PRIMARY KEY NOT NULL DEFAULT gen_random_uuid(),
-  chapter_id UUID NOT NULL REFERENCES chapters(id),
-  block_id UUID NOT NULL REFERENCES blocks(id),
-  created_at TIMESTAMP NOT NULL DEFAULT NOW()
+  chapter_id UUID NOT NULL,
+  block_id UUID NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+  CONSTRAINT fk_chapter_blocks_chapter FOREIGN KEY (chapter_id) REFERENCES chapters(id),
+  CONSTRAINT fk_chapter_blocks_block FOREIGN KEY (block_id) REFERENCES blocks(id),
+  CONSTRAINT uq_chapter_blocks_chapter_block UNIQUE (chapter_id, block_id)
 );
 
 -- Параграфы в блоках
@@ -81,9 +87,12 @@ CREATE TABLE paragraphs (
 -- Связь параграфов и блоков
 CREATE TABLE paragraph_blocks (
   id UUID PRIMARY KEY NOT NULL DEFAULT gen_random_uuid(),
-  paragraph_id UUID NOT NULL REFERENCES paragraphs(id),
-  block_id UUID NOT NULL REFERENCES blocks(id),
-  created_at TIMESTAMP NOT NULL DEFAULT NOW()
+  paragraph_id UUID NOT NULL,
+  block_id UUID NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+  CONSTRAINT fk_paragraph_blocks_paragraph FOREIGN KEY (paragraph_id) REFERENCES paragraphs(id),
+  CONSTRAINT fk_paragraph_blocks_block FOREIGN KEY (block_id) REFERENCES blocks(id),
+  CONSTRAINT uq_paragraph_blocks_paragraph_block UNIQUE (paragraph_id, block_id)
 );
 
 -- Тесты
@@ -97,9 +106,12 @@ CREATE TABLE tests (
 -- Связь тестов и блоков
 CREATE TABLE test_blocks (
   id UUID PRIMARY KEY NOT NULL DEFAULT gen_random_uuid(),
-  test_id UUID NOT NULL REFERENCES tests(id),
-  block_id UUID NOT NULL REFERENCES blocks(id),
-  created_at TIMESTAMP NOT NULL DEFAULT NOW()
+  test_id UUID NOT NULL,
+  block_id UUID NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+  CONSTRAINT fk_test_blocks_test FOREIGN KEY (test_id) REFERENCES tests(id),
+  CONSTRAINT fk_test_blocks_block FOREIGN KEY (block_id) REFERENCES blocks(id),
+  CONSTRAINT uq_test_blocks_test_block UNIQUE (test_id, block_id)
 );
 
 -- Вопросы тестов
@@ -116,30 +128,39 @@ CREATE TABLE answers (
   created_at TIMESTAMP NOT NULL DEFAULT NOW()
 );
 
---Cвязь вопросов и ответов
+-- Связь вопросов и ответов
 CREATE TABLE questions_answers (
   id UUID PRIMARY KEY NOT NULL DEFAULT gen_random_uuid(),
-  question_id UUID NOT NULL REFERENCES questions(id),
-  answer_id UUID NOT NULL REFERENCES answers(id),
+  question_id UUID NOT NULL,
+  answer_id UUID NOT NULL,
   is_correct BOOLEAN NOT NULL,
-  created_at TIMESTAMP NOT NULL DEFAULT NOW()
+  created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+  CONSTRAINT fk_questions_answers_question FOREIGN KEY (question_id) REFERENCES questions(id),
+  CONSTRAINT fk_questions_answers_answer FOREIGN KEY (answer_id) REFERENCES answers(id),
+  CONSTRAINT uq_questions_answers_question_answer UNIQUE (question_id, answer_id)
 );
 
---Cвязь вопросов и тестов
+-- Связь вопросов и тестов
 CREATE TABLE questions_tests (
   id UUID PRIMARY KEY NOT NULL DEFAULT gen_random_uuid(),
-  question_id UUID NOT NULL REFERENCES questions(id),
-  test_id UUID NOT NULL REFERENCES tests(id),
-  created_at TIMESTAMP NOT NULL DEFAULT NOW()
+  question_id UUID NOT NULL,
+  test_id UUID NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+  CONSTRAINT fk_questions_tests_question FOREIGN KEY (question_id) REFERENCES questions(id),
+  CONSTRAINT fk_questions_tests_test FOREIGN KEY (test_id) REFERENCES tests(id),
+  CONSTRAINT uq_questions_tests_question_test UNIQUE (question_id, test_id)
 );
 
--- Ответы пользователя
+-- Ответы пользователя (выбранный вариант должен существовать в questions_answers для этого вопроса)
 CREATE TABLE user_answers (
   id UUID PRIMARY KEY NOT NULL DEFAULT gen_random_uuid(),
-  user_id UUID NOT NULL REFERENCES users(id),
-  test_question_id UUID NOT NULL REFERENCES questions(id),
-  chosen_answer_id UUID NOT NULL REFERENCES answers(id),
-  created_at TIMESTAMP NOT NULL DEFAULT NOW()
+  user_id UUID NOT NULL,
+  test_question_id UUID NOT NULL,
+  chosen_answer_id UUID NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+  CONSTRAINT fk_user_answers_user FOREIGN KEY (user_id) REFERENCES users(id),
+  CONSTRAINT fk_user_answers_question_choice FOREIGN KEY (test_question_id, chosen_answer_id)
+    REFERENCES questions_answers (question_id, answer_id)
 );
 
 -- Изначальные организации и коды админов
