@@ -33,7 +33,7 @@ class ChaptersController
 
     public function GetBlocksByChapterId($id)
     {
-        $q = "SELECT blocks.* FROM blocks INNER JOIN chapter_blocks ON chapter_blocks.block_id = blocks.id WHERE chapter_blocks.chapter_id = ? ORDER BY created_at ASC";
+        $q = "SELECT blocks.* FROM blocks INNER JOIN chapter_blocks ON chapter_blocks.block_id = blocks.id WHERE chapter_blocks.chapter_id = ? ORDER BY chapter_blocks.created_at ASC";
         $blocks = $this->database->Execute($q, [$id])->fetchAll(PDO::FETCH_ASSOC);
         $this->_json($blocks);
     }
