@@ -94,34 +94,47 @@ class TestsController
 
     public function SubmitTestAnswers($user_id, $answers)
     {
-        // Массив для хранения результатов
         $results = [];
-        // Сохраняем ответы пользователя в БД
         $this->_SaveAnswers($user_id, $answers);
-        // Пройдемся по всем ответам, которые прислал пользователь
+
+        $questionIds = [];
+        foreach ($answers as $answer) {
+            if (isset($answer['questionId'])) {
+                $questionIds[] = $answer['questionId'];
+            }
+        }
+        $questionIds = array_values(array_unique($questionIds));
+
+        $correctByQuestion = [];
+        if (!empty($questionIds)) {
+            $placeholders = implode(',', array_fill(0, count($questionIds), '?'));
+            $query = "
+            SELECT questions_answers.question_id AS question_id, answers.id AS correct_answer_id
+            FROM questions_answers
+            INNER JOIN answers ON questions_answers.answer_id = answers.id
+            WHERE questions_answers.question_id IN ($placeholders) AND questions_answers.is_correct = TRUE";
+            $rows = $this->database->Execute($query, $questionIds)->fetchAll(PDO::FETCH_ASSOC);
+            foreach ($rows as $row) {
+                $qid = (string) $row['question_id'];
+                $correctByQuestion[$qid] = $row['correct_answer_id'];
+            }
+        }
+
         foreach ($answers as $answer) {
             $questionId = $answer['questionId'];
             $chosenAnswerId = $answer['answerId'];
+            $qKey = (string) $questionId;
+            $correctAnswerId = $correctByQuestion[$qKey] ?? null;
 
-            // Получаем правильный ответ для этого вопроса
-            $query = "
-            SELECT answers.id AS correct_answer_id
-            FROM questions_answers 
-            INNER JOIN answers ON questions_answers.answer_id = answers.id
-            WHERE questions_answers.question_id = ? AND questions_answers.is_correct = TRUE";
-            $correctAnswer = $this->database->Execute($query, [$questionId])->fetch(PDO::FETCH_ASSOC);
-
-            if ($correctAnswer) {
-                // Если правильный ответ найден, проверим, совпадает ли выбранный ответ с правильным
-                $isCorrect = ($chosenAnswerId === $correctAnswer['correct_answer_id']);
+            if ($correctAnswerId !== null) {
+                $isCorrect = ((string) $chosenAnswerId === (string) $correctAnswerId);
                 $results[] = [
                     'questionId' => $questionId,
-                    'correctAnswerId' => $correctAnswer['correct_answer_id'],
+                    'correctAnswerId' => $correctAnswerId,
                     'userAnswerId' => $chosenAnswerId,
                     'isCorrect' => $isCorrect
                 ];
             } else {
-                // Если правильный ответ не найден, считаем ответ неверным
                 $results[] = [
                     'questionId' => $questionId,
                     'correctAnswerId' => null,

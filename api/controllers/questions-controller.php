@@ -27,8 +27,20 @@ class QuestionsController
 
     public function GetAnswersByQuestionId($id)
     {
-        $query = "SELECT answers.* FROM answers INNER JOIN questions_answers ON questions_answers.answer_id = answers.id WHERE questions_answers.question_id = ? ORDER BY created_at ASC";
+        $includeCorrect = isset($_GET['include_correct']) && $_GET['include_correct'] === '1';
+        if ($includeCorrect) {
+            $query = "SELECT answers.*, questions_answers.is_correct AS is_correct FROM answers INNER JOIN questions_answers ON questions_answers.answer_id = answers.id WHERE questions_answers.question_id = ? ORDER BY answers.created_at ASC";
+        } else {
+            $query = "SELECT answers.* FROM answers INNER JOIN questions_answers ON questions_answers.answer_id = answers.id WHERE questions_answers.question_id = ? ORDER BY answers.created_at ASC";
+        }
         $answers = $this->database->Execute($query, [$id])->fetchAll(PDO::FETCH_ASSOC);
+        if ($includeCorrect) {
+            foreach ($answers as &$row) {
+                $v = $row['is_correct'];
+                $row['is_correct'] = $v === true || $v === 't' || $v === 1 || $v === '1';
+            }
+            unset($row);
+        }
         $this->_json($answers);
     }
 

@@ -9,8 +9,12 @@ import { Answer } from '../../../domain-models/Answer';
 export class ApiQuestionsService {
   constructor(private http: HttpClient) { }
 
-  public GetAnswersByQuestionId(question_id: string): Observable<Answer[]> {
-    return this.http.get<Answer[]>(`${apiUrl}/questions/${question_id}/answers`);
+  public GetAnswersByQuestionId(
+    question_id: string,
+    options?: { includeCorrect?: boolean }
+  ): Observable<Answer[]> {
+    const q = options?.includeCorrect ? '?include_correct=1' : '';
+    return this.http.get<Answer[]>(`${apiUrl}/questions/${question_id}/answers${q}`);
   }
 
   /*

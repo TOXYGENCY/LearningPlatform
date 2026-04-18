@@ -16,7 +16,6 @@ import { RadioButtonModule } from 'primeng/radiobutton';
 import { InputTextareaModule } from 'primeng/inputtextarea';
 import { ApiBlocksService } from '../api-services/blocks/api-blocks.service';
 import { ApiQuestionsService } from '../api-services/tests/questions/api-questions.service';
-import { ApiAnswersService } from '../api-services/tests/answers/api-answers.service';
 import { ApiTestsService } from '../api-services/tests/api-tests.service';
 import { Block } from '../domain-models/Block';
 import { finalize } from 'rxjs';
@@ -41,7 +40,6 @@ export class TestsEditorComponent implements OnInit {
 
   constructor(private apiBlocksService: ApiBlocksService,
     private apiQuestionsService: ApiQuestionsService,
-    private apiAnswersService: ApiAnswersService,
     private apiTestsService: ApiTestsService,
     private messageService: MessageService) {
 
@@ -202,22 +200,12 @@ export class TestsEditorComponent implements OnInit {
 
           // Загружаем ответы для каждого вопроса
           this.questions.forEach((question) => {
-            this.apiQuestionsService.GetAnswersByQuestionId(question.id!).subscribe(
+            this.apiQuestionsService.GetAnswersByQuestionId(question.id!, { includeCorrect: true }).subscribe(
               (answers: any) => {
-                question.answers = answers;
-
-                // Получаем и обновляем правильные ответы
-                question.answers.forEach((answer) => {
-                  this.apiAnswersService.GetIsCorrectByAnswerId(answer.id!).subscribe(
-                    (response: any) => {
-                      answer.isCorrect = response.is_correct;
-                    },
-                    (error: any) => {
-                      this.ShowFailToast("Ошибка при загрузке правильности ответа. Попробуйте позже.");
-                      console.error(error);
-                    }
-                  )
-                });
+                question.answers = answers.map((a: any) => ({
+                  ...a,
+                  isCorrect: !!a.is_correct,
+                }));
               },
               (error: any) => {
                 this.ShowFailToast("Ошибка при загрузке ответов вопроса. Попробуйте позже.");

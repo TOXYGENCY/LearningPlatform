@@ -10,7 +10,7 @@ export const appConfig: ApplicationConfig = {
 };
 
 export const test_apiUrl: string = 'https://localhost:7150/api/v1';
-export const apiUrl: string = 'http://localhost/api';
+export const apiUrl: string = 'http://127.0.0.1:8080/api';
 
 export const extraShortTitleEn: string = 'LP';
 export const shortTitleEn: string = 'Learning Platform';
