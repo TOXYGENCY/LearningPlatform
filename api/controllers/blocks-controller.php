@@ -1,5 +1,5 @@
 <?php
-require_once 'headers.php';
+require_once __DIR__ . '/../headers.php';
 
 class BlocksController
 {
